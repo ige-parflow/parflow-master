@@ -286,6 +286,7 @@ typedef struct {
    * Local variables that need to be kept around
    *****************************************************************************/
   Vector *pressure;
+  Vector *pressure_top;  /* @AXRY pressure at top layer for CLM output */
   Vector *saturation;
   Vector *density;
   Vector *old_density;
@@ -1044,6 +1045,12 @@ SetupRichards(PFModule * this_module)
     instance_xtra->t_grnd =
       NewVectorType(grid2d, 1, 1, vector_cell_centered_2D);
     InitVectorAll(instance_xtra->t_grnd, 0.0);
+
+    /*@AXRY add output top pressure  */
+    instance_xtra->pressure_top =
+      NewVectorType(grid2d, 1, 1, vector_cell_centered_2D);
+    InitVectorAll(instance_xtra->pressure_top, -FLT_MAX);
+
 
     instance_xtra->tsoil = NewVectorType(gridTs, 1, 1, vector_clm_topsoil);
     InitVectorAll(instance_xtra->tsoil, 0.0);
@@ -4197,6 +4204,10 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
         else
         {
           // Otherwise do the old output
+
+          int nz; /*AXRY: declaration of number of z layers for extracting surface pressure*/
+          nz = SubgridNZ(subgrid);/*AXRY: number of z layers for extracting surface pressure*/
+
           sprintf(file_postfix, "eflx_lh_tot.%07d",
                   instance_xtra->file_number);
           WritePFBinary(file_prefix, file_postfix,
@@ -4305,6 +4316,15 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                   instance_xtra->file_number);
           WritePFBinary(file_prefix, file_postfix,
                         instance_xtra->t_grnd);
+          clm_file_dumped = 1;
+
+         /* @AXRY Output pressure of the top layer (nz-1) */
+          PFVLayerCopy(0, nz-1, instance_xtra->pressure_top,
+                  instance_xtra->pressure);
+          sprintf(file_postfix, "htop.%07d",
+                  instance_xtra->file_number);
+          WritePFBinary(file_prefix, file_postfix,
+                  instance_xtra->pressure_top);
           clm_file_dumped = 1;
 
           sprintf(file_postfix, "t_soil.%07d",
@@ -4692,6 +4712,7 @@ TeardownRichards(PFModule * this_module)
     FreeVector(instance_xtra->qflx_snomelt_out);
 	/*@LRH (JMC) end add outputs*/
     FreeVector(instance_xtra->t_grnd);
+    FreeVector(instance_xtra->pressure_top); //@AXRY
     FreeVector(instance_xtra->tsoil);
 
     /*IMF Initialize variables for CLM irrigation output */
