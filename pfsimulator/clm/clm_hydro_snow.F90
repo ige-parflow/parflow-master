@@ -58,6 +58,7 @@ subroutine clm_hydro_snow(clm)
 !LB - added liquid dew to pass it to parflow if no snow is present.
      clm%qflx_top_soil = clm%qflx_rain_grnd + clm%qflx_snomelt + clm%qflx_dew_grnd
 !     clm%qflx_top_soil = clm%qflx_rain_grnd + clm%qflx_snomelt
+     clm%qflx_snobot = clm%qflx_snomelt ! @AXRY
 
   else
 
@@ -111,6 +112,7 @@ subroutine clm_hydro_snow(clm)
      
      qout_snowb = qout/clm%dtime
      clm%qflx_top_soil = qout_snowb
+     clm%qflx_snobot = qout_snowb
      
   endif
 

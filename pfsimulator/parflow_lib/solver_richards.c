@@ -321,7 +321,9 @@ typedef struct {
   Vector *surfalb_out;          /* surface albedo */
   Vector *snowage_out;          /* snow age [-] */
   Vector *ndvi_out;             /* ndvi */
-  Vector *qflx_snomelt_out;     /* snow depth */
+  Vector *qflx_snobot_out;     /* water flux at snow bottom @AXRY */
+  Vector *soil_ice_out;     /* soil ice content kg/m2 @AXRY */
+  Vector *snowat_out;     /* snow water content kg/m2 @AXRY */
   /* @LRH (JMC) end add outputs */
   Vector *t_grnd;               /* CLM soil surface temperature [K] */
   Vector *tsoil;                /* CLM soil temp, all 10 layers [K] */
@@ -1014,7 +1016,7 @@ SetupRichards(PFModule * this_module)
       NewVectorType(grid2d, 1, 1, vector_cell_centered_2D);
     InitVectorAll(instance_xtra->swe_out, 0.0);
 
-/*@LRH (JMC) add outputs*/
+/*@LRH (JMC/AXRY) add outputs*/
     instance_xtra->snd_out =
       NewVectorType(grid2d, 1, 1, vector_cell_centered_2D);
     InitVectorAll(instance_xtra->snd_out, 0.0);
@@ -1035,9 +1037,18 @@ SetupRichards(PFModule * this_module)
       NewVectorType(grid2d, 1, 1, vector_cell_centered_2D);
     InitVectorAll(instance_xtra->ndvi_out, 0.0);
 
-    instance_xtra->qflx_snomelt_out =
+    instance_xtra->qflx_snobot_out =
       NewVectorType(grid2d, 1, 1, vector_cell_centered_2D);
-    InitVectorAll(instance_xtra->qflx_snomelt_out, 0.0);
+    InitVectorAll(instance_xtra->qflx_snobot_out, 0.0);
+
+    instance_xtra->soil_ice_out =
+      NewVectorType(grid2d, 1, 1, vector_cell_centered_2D);
+    InitVectorAll(instance_xtra->soil_ice_out, 0.0);
+
+    instance_xtra->snowat_out =
+      NewVectorType(grid2d, 1, 1, vector_cell_centered_2D);
+    InitVectorAll(instance_xtra->snowat_out, 0.0);
+
 
     /*@LRH (JMC) end add outputs*/
 
@@ -1855,15 +1866,15 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
   Subvector *slope_x_sub, *slope_y_sub;
   double *slope_x_data, *slope_y_data;
 
-  /* IMF: For writing CLM output; @LRH(JMC) add snow outputs variables */
+  /* IMF: For writing CLM output; @LRH(JMC,AXRY) add snow outputs variables */
   Subvector *eflx_lh_tot_sub, *eflx_lwrad_out_sub, *eflx_sh_tot_sub,
     *eflx_soil_grnd_sub, *qflx_evap_tot_sub, *qflx_evap_grnd_sub,
     *qflx_evap_soi_sub, *qflx_evap_veg_sub, *qflx_tran_veg_sub,
-    *qflx_infl_sub, *swe_out_sub, *snd_out_sub, *snoalb_out_sub, *surfalb_out_sub, *snowage_out_sub, *ndvi_out_sub, *qflx_snomelt_out_sub, *t_grnd_sub, *tsoil_sub, *irr_flag_sub,
+    *qflx_infl_sub, *swe_out_sub, *snd_out_sub, *snoalb_out_sub, *surfalb_out_sub, *snowage_out_sub, *ndvi_out_sub, *qflx_snobot_out_sub, *soil_ice_out_sub, *snowat_out_sub, *t_grnd_sub, *tsoil_sub, *irr_flag_sub,
     *qflx_qirr_sub, *qflx_qirr_inst_sub;
 
   double *eflx_lh, *eflx_lwrad, *eflx_sh, *eflx_grnd, *qflx_tot, *qflx_grnd,
-    *qflx_soi, *qflx_eveg, *qflx_tveg, *qflx_in, *swe, *snd, *snoalb, *surfalb, *snowage, *ndvi, *qflx_snomelt, *t_g, *t_soi, *iflag,
+    *qflx_soi, *qflx_eveg, *qflx_tveg, *qflx_in, *swe, *snd, *snoalb, *surfalb, *snowage, *ndvi, *qflx_snobot, *soil_ice, *snowat, *t_g, *t_soi, *iflag,
     *qirr, *qirr_inst;
   int clm_file_dir_length;
 
@@ -2440,7 +2451,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
         po_sub = VectorSubvector(porosity, is);
         dz_sub = VectorSubvector(instance_xtra->dz_mult, is);
 
-        /* IMF: Subvectors -- CLM surface fluxes, SWE, snd and others (LRH (JMC)), t_grnd */
+        /* IMF: Subvectors -- CLM surface fluxes, SWE, snd and others (LRH (JMC,AXRY)), t_grnd */
         eflx_lh_tot_sub =
           VectorSubvector(instance_xtra->eflx_lh_tot, is);
         eflx_lwrad_out_sub =
@@ -2466,7 +2477,9 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
         surfalb_out_sub = VectorSubvector(instance_xtra->surfalb_out, is);
         snowage_out_sub = VectorSubvector(instance_xtra->snowage_out, is);
         ndvi_out_sub = VectorSubvector(instance_xtra->ndvi_out, is);
-        qflx_snomelt_out_sub = VectorSubvector(instance_xtra->qflx_snomelt_out, is);
+        qflx_snobot_out_sub = VectorSubvector(instance_xtra->qflx_snobot_out, is);
+        soil_ice_out_sub = VectorSubvector(instance_xtra->soil_ice_out, is);
+        snowat_out_sub = VectorSubvector(instance_xtra->snowat_out, is);
         t_grnd_sub = VectorSubvector(instance_xtra->t_grnd, is);
         t_grnd_sub = VectorSubvector(instance_xtra->t_grnd, is);
         tsoil_sub = VectorSubvector(instance_xtra->tsoil, is);
@@ -2524,7 +2537,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
         po_dat = SubvectorData(po_sub);
         dz_dat = SubvectorData(dz_sub);
 
-        /* IMF: Subvector Data -- CLM surface fluxes, SWE, snd and others (JMC), t_grnd */
+        /* IMF: Subvector Data -- CLM surface fluxes, SWE, snd and others (JMC,AXRY), t_grnd */
         eflx_lh = SubvectorData(eflx_lh_tot_sub);
         eflx_lwrad = SubvectorData(eflx_lwrad_out_sub);
         eflx_sh = SubvectorData(eflx_sh_tot_sub);
@@ -2541,7 +2554,9 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
         surfalb = SubvectorData(surfalb_out_sub);
         snowage = SubvectorData(snowage_out_sub);
         ndvi = SubvectorData(ndvi_out_sub);
-        qflx_snomelt = SubvectorData(qflx_snomelt_out_sub);
+        qflx_snobot = SubvectorData(qflx_snobot_out_sub);
+        soil_ice = SubvectorData(soil_ice_out_sub);
+        snowat = SubvectorData(snowat_out_sub);
         t_g = SubvectorData(t_grnd_sub);
         t_soi = SubvectorData(tsoil_sub);
         iflag = SubvectorData(irr_flag_sub);
@@ -2655,7 +2670,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
           case 1:
           {
             /*BH: added vegetation forcings and associated option (clm_forc_veg) */
-            /*LRH (JMC) : add outputs*/
+            /*LRH (JMC,AXRY) : add outputs*/
             clm_file_dir_length = strlen(public_xtra->clm_file_dir);
             CALL_CLM_LSM(pp, sp, et, ms, po_dat, dz_dat, istep, cdt, t,
                          start_time, dx, dy, dz, ix, iy, nx, ny, nz,
@@ -2666,7 +2681,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                          slope_x_data, slope_y_data,
                          eflx_lh, eflx_lwrad, eflx_sh,
                          eflx_grnd, qflx_tot, qflx_grnd, qflx_soi,
-                         qflx_eveg, qflx_tveg, qflx_in, swe, snd, snoalb, surfalb, snowage, ndvi, qflx_snomelt, t_g,
+                         qflx_eveg, qflx_tveg, qflx_in, swe, snd, snoalb, surfalb, snowage, ndvi, qflx_snobot, soil_ice, snowat, t_g,
                          t_soi, public_xtra->clm_dump_interval,
                          public_xtra->clm_1d_out,
                          public_xtra->clm_forc_veg,
@@ -3965,7 +3980,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                   instance_xtra->file_number, "SWE");
         clm_file_dumped = 1;
         
-/*@LRH (JMC) add outputs*/
+/*@LRH (JMC,AXRY) add outputs*/
         sprintf(file_type, "snd_out");
         WriteSilo(file_prefix, file_type, file_postfix,
                   instance_xtra->snd_out, t,
@@ -3996,10 +4011,22 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                   instance_xtra->file_number, "NDVI");
         clm_file_dumped = 1;
 
-        sprintf(file_type, "qflx_snomelt_out");
+        sprintf(file_type, "qflx_snobot_out");
         WriteSilo(file_prefix, file_type, file_postfix,
-                  instance_xtra->qflx_snomelt_out, t,
-                  instance_xtra->file_number, "MeltRate");
+                  instance_xtra->qflx_snobot_out, t,
+                  instance_xtra->file_number, "Meltfluxbottom");
+        clm_file_dumped = 1;
+
+        sprintf(file_type, "soil_ice_out");
+        WriteSilo(file_prefix, file_type, file_postfix,
+                  instance_xtra->soil_ice_out, t,
+                  instance_xtra->file_number, "SoilIceContent");
+        clm_file_dumped = 1;
+
+        sprintf(file_type, "snowat_out");
+        WriteSilo(file_prefix, file_type, file_postfix,
+                  instance_xtra->snowat_out, t,
+                  instance_xtra->file_number, "SnowWaterContent");
         clm_file_dumped = 1;
 /*@LRH (JMC) end add outputs*/
 
@@ -4084,7 +4111,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                    public_xtra->numCLMVarTimeVariant, "qflx_infl", 2);
         WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->swe_out,
                    public_xtra->numCLMVarTimeVariant, "swe_out", 2);
-/*@LRH (JMC) add outputs*/
+/*@LRH (JMC,AXRY) add outputs*/
 		WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->snd_out,
                    public_xtra->numCLMVarTimeVariant, "snd_out", 2);
         WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->snoalb_out,
@@ -4095,8 +4122,12 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                    public_xtra->numCLMVarTimeVariant, "snowage_out", 2);
         WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->ndvi_out,
                    public_xtra->numCLMVarTimeVariant, "ndvi_out", 2);				   
-		WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->qflx_snomelt_out,
-                   public_xtra->numCLMVarTimeVariant, "qflx_snomelt_out", 2);		   
+	WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->qflx_snobot_out,
+                   public_xtra->numCLMVarTimeVariant, "qflx_snobot_out", 2);		   
+        WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->soil_ice_out,
+                   public_xtra->numCLMVarTimeVariant, "soil_ice_out", 2);
+        WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->snowat_out,
+                   public_xtra->numCLMVarTimeVariant, "snowat_out", 2);
 /*@LRH (JMC) end add outputs*/
         WriteCLMNC(file_prefix, nc_postfix, t, instance_xtra->t_grnd,
                    public_xtra->numCLMVarTimeVariant, "t_grnd", 2);
@@ -4148,7 +4179,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                        instance_xtra->qflx_infl);
           PFVLayerCopy(10, 0, instance_xtra->clm_out_grid,
                        instance_xtra->swe_out);
-/*@LRH (JMC) add outputs*/                       
+/*@LRH (JMC,AXRY) add outputs*/                       
           PFVLayerCopy(11, 0, instance_xtra->clm_out_grid,
                        instance_xtra->snd_out);
           PFVLayerCopy(12, 0, instance_xtra->clm_out_grid,
@@ -4160,31 +4191,35 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
           PFVLayerCopy(15, 0, instance_xtra->clm_out_grid,
                        instance_xtra->ndvi_out);
           PFVLayerCopy(16, 0, instance_xtra->clm_out_grid,
-                       instance_xtra->qflx_snomelt_out);
-/*@LRH (JMC) end add outputs*/                         
+                       instance_xtra->qflx_snobot_out);
           PFVLayerCopy(17, 0, instance_xtra->clm_out_grid,
+                       instance_xtra->soil_ice_out);
+          PFVLayerCopy(18, 0, instance_xtra->clm_out_grid,
+                       instance_xtra->snowat_out);
+/*@LRH (JMC) end add outputs*/                         
+          PFVLayerCopy(19, 0, instance_xtra->clm_out_grid,
                        instance_xtra->t_grnd);
           nz = SubgridNZ(subgrid);/*BH: number of z layers for extracting surface pressure*/
           /*BH: add surface pressure (pp, layer nz-1) to CLM pfb output (for higher sampling)*/
           /*BH: modify subsequent indices... :*/
-          PFVLayerCopy(18, nz-1, instance_xtra -> clm_out_grid, instance_xtra -> pressure);/*BH - LRH -JMC 13 -> 18*/			 
+          PFVLayerCopy(20, nz-1, instance_xtra -> clm_out_grid, instance_xtra -> pressure);/*BH - LRH -JMC -AXRY 13 -> 20*/			 
           if (public_xtra->clm_irr_type == 1
               || public_xtra->clm_irr_type == 2)
           {
-            PFVLayerCopy(19, 0, instance_xtra -> clm_out_grid,
+            PFVLayerCopy(21, 0, instance_xtra -> clm_out_grid,
                          instance_xtra->qflx_qirr); /*BH (ind 12->19)*/
           }
           if (public_xtra->clm_irr_type == 3)
           {
-            PFVLayerCopy(19, 0, instance_xtra->clm_out_grid,
+            PFVLayerCopy(21, 0, instance_xtra->clm_out_grid,
                          instance_xtra->qflx_qirr_inst); /*BH (ind 12->13)*/
           }
 
           for (k = 0; k < public_xtra->clm_nz; k++)
           {
             //Write out the bottom layer in the lowest index position, build upward
-            PFVLayerCopy(20 + k, k, instance_xtra->clm_out_grid,
-                         instance_xtra->tsoil);/*BH (ind 13->14)*/
+            PFVLayerCopy(22 + k, k, instance_xtra->clm_out_grid,
+                         instance_xtra->tsoil);/*BH,AXRY (ind 13->22)*/
           }
           /* NBE: added .C instead of writing a different write function with
            * a different extension since PFB is hard-wired */
@@ -4274,7 +4309,7 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                         instance_xtra->swe_out);
           clm_file_dumped = 1;
           
-/*@LRH (JMC) add outputs*/
+/*@LRH (JMC,AXRY) add outputs*/
           sprintf(file_postfix, "snd_out.%07d",
                   instance_xtra->file_number);
           WritePFBinary(file_prefix, file_postfix,
@@ -4305,10 +4340,22 @@ AdvanceRichards(PFModule * this_module, double start_time,      /* Starting time
                         instance_xtra->ndvi_out);
           clm_file_dumped = 1;
 
-          sprintf(file_postfix, "qflx_snomelt_out.%07d",
+          sprintf(file_postfix, "qflx_snobot_out.%07d",
                   instance_xtra->file_number);
           WritePFBinary(file_prefix, file_postfix,
-                        instance_xtra->qflx_snomelt_out);
+                        instance_xtra->qflx_snobot_out);
+          clm_file_dumped = 1;
+
+          sprintf(file_postfix, "soil_ice_out.%07d",
+                  instance_xtra->file_number);
+          WritePFBinary(file_prefix, file_postfix,
+                        instance_xtra->soil_ice_out);
+          clm_file_dumped = 1;
+
+          sprintf(file_postfix, "snowat_out.%07d",
+                  instance_xtra->file_number);
+          WritePFBinary(file_prefix, file_postfix,
+                        instance_xtra->snowat_out);
           clm_file_dumped = 1;
 /*@LRH (JMC) end add outputs*/
 
@@ -4703,13 +4750,15 @@ TeardownRichards(PFModule * this_module)
     FreeVector(instance_xtra->qflx_tran_veg);
     FreeVector(instance_xtra->qflx_infl);
     FreeVector(instance_xtra->swe_out);
-	/*@LRH (JMC) add outputs*/
+	/*@LRH (JMC,AXRY) add outputs*/
     FreeVector(instance_xtra->snd_out);
     FreeVector(instance_xtra->snoalb_out);
     FreeVector(instance_xtra->surfalb_out);
     FreeVector(instance_xtra->snowage_out);
     FreeVector(instance_xtra->ndvi_out);
-    FreeVector(instance_xtra->qflx_snomelt_out);
+    FreeVector(instance_xtra->qflx_snobot_out);
+    FreeVector(instance_xtra->soil_ice_out);
+    FreeVector(instance_xtra->snowat_out);
 	/*@LRH (JMC) end add outputs*/
     FreeVector(instance_xtra->t_grnd);
     FreeVector(instance_xtra->pressure_top); //@AXRY

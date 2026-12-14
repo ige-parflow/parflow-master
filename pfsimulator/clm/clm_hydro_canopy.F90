@@ -214,9 +214,9 @@ subroutine clm_hydro_canopy (clm)
               flfall = 1.0d0  ! all rain
            endif
 
-       ! @AXRY modifying the wetbulb linear case to introduce my own sigmoid of Twetbulb
+       ! @AXRY modifying the wetbulb linear case to introduce my own sigmoid of Twetbulb (tw_threshold can be used to shift the formula in temperature)
         else  ! case 2: wetbulb sigmoid
-           psnow = 1.0d0 / (1.0d0 + exp(2.18d0 * (t_wb - 1.73d0)))**4.47d0
+           psnow = 1.0d0 / (1.0d0 + exp(2.18d0 * (t_wb + clm%tw_threshold - 1.73d0)))**4.47d0 
            flfall = 1.0d0 - psnow
 
        !else  ! case 2: wetbulb linear

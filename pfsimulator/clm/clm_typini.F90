@@ -190,6 +190,7 @@ subroutine clm_typini (ntiles, clm, istep_pf)
      clm(k)%qflx_sub_snow      = NaN  ! sublimation rate from snow pack (mm h2o /s) [+]
      clm(k)%qflx_dew_snow      = NaN  ! surface dew added to snow pack (mm h2o /s) [+]
      clm(k)%qflx_snomelt       = NaN  ! rate of snowmelt [kg/(m2 s)]
+     clm(k)%qflx_snobot        = NaN  ! liquid water flux at snowpack bottom [kg/(m2 s)] @AXRY
 
      ! added to be consistent with LSM
      clm(k)%eflx_snomelt       = NaN 

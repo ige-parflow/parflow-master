@@ -182,6 +182,7 @@ module clmtype
      real(r8) :: qflx_sub_snow    ! sublimation rate from snow pack (mm h2o /s) [+]
      real(r8) :: qflx_dew_snow    ! surface dew added to snow pack (mm h2o /s) [+]
      real(r8) :: qflx_snomelt     ! rate of snowmelt [kg/(m2 s)]
+     real(r8) :: qflx_snobot      ! liquid water flux at snowpack bottom  [kg/(m2 s)] @AXRY
 
 ! Surface solar radiation 
 

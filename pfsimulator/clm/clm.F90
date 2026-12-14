@@ -6,7 +6,7 @@ prcp_pf,tas_pf,u_pf,v_pf,patm_pf,qatm_pf,lai_pf,sai_pf,z0m_pf,displa_pf,        
 slope_x_pf,slope_y_pf,                                                                                 &
 eflx_lh_pf,eflx_lwrad_pf,eflx_sh_pf,eflx_grnd_pf,                                                     &
 qflx_tot_pf,qflx_grnd_pf,qflx_soi_pf,qflx_eveg_pf,qflx_tveg_pf,qflx_in_pf,swe_pf,snd_pf,snoalb_pf,    &
-surfalb_pf,snowage_pf,ndvi_pf,qflx_snomelt_pf,t_g_pf,                                                 &!@LRH (JMC) add outputs 
+surfalb_pf,snowage_pf,ndvi_pf,qflx_snobot_pf,soil_ice_pf,snowat_pf,t_g_pf,                                                 &!@LRH (JMC,AXRY) add outputs 
 t_soi_pf,clm_dump_interval,clm_1d_out,clm_forc_veg,clm_output_dir,clm_output_dir_length,clm_bin_output_dir,         &
 write_CLM_binary,slope_accounting_CLM,beta_typepf,veg_water_stress_typepf,wilting_pointpf,field_capacitypf,                 &
 res_satpf,irr_typepf, irr_cyclepf, irr_ratepf, irr_startpf, irr_stoppf, irr_thresholdpf,               &
@@ -114,7 +114,9 @@ snowage_dirt_soot_vispf,snowage_dirt_soot_nirpf,snowage_reset_factorpf) ! @AXRY 
   real(r8) :: surfalb_pf((nx+2)*(ny+2)*3)          ! surface albedo              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: snowage_pf((nx+2)*(ny+2)*3)          ! snow adimensional age              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: ndvi_pf((nx+2)*(ny+2)*3)             ! ndvi              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
-  real(r8) :: qflx_snomelt_pf((nx+2)*(ny+2)*3)     ! melt rate              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: qflx_snobot_pf((nx+2)*(ny+2)*3)     ! liquid water flux at snowpack bottom @AXRY              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: soil_ice_pf((nx+2)*(ny+2)*3)            ! soil ice content kg/m2           output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: snowat_pf((nx+2)*(ny+2)*3)            ! snowpack water content  kg/m2         output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
 !@LRH (JMC) end add outputs
   real(r8) :: t_g_pf((nx+2)*(ny+2)*3)            ! t_grnd           output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: t_soi_pf((nx+2)*(ny+2)*(pf_nlevsoi+2))!tsoil             output var to send to ParFlow, on grid w/ ghost nodes for current proc, but nz=10 (3D)
@@ -759,7 +761,19 @@ snowage_dirt_soot_vispf,snowage_dirt_soot_nirpf,snowage_reset_factorpf) ! @AXRY 
         surfalb_pf(l)      = clm(t)%surfalb
         snowage_pf(l)       = clm(t)%snowage
         ndvi_pf(l)         = clm(t)%ndvi
-        qflx_snomelt_pf(l) = clm(t)%qflx_snomelt
+        qflx_snobot_pf(l) = clm(t)%qflx_snobot ! @AXRY
+       
+       soil_ice_total = 0.0d0
+       do k = 1, nlevsoi
+          soil_ice_total = soil_ice_total + clm(t)%h2osoi_ice(k)
+       enddo
+        soil_ice_pf(l)     = soil_ice_total ! @AXRY
+       snowat_total = 0.0d0
+       do k = clm%snl+1, 0
+          snowat_total = snowat_total + clm(t)%h2osoi_liq(k)
+       enddo
+        snowat_pf(l)       = snowat_total ! @AXRY
+
         !@LRH (JMC) end add outputs
         t_g_pf(l)          = clm(t)%t_grnd
         qirr_pf(l)         = clm(t)%qflx_qirr
@@ -782,7 +796,9 @@ snowage_dirt_soot_vispf,snowage_dirt_soot_nirpf,snowage_reset_factorpf) ! @AXRY 
         surfalb_pf(l)      = -9999.0
         snowage_pf(l)       = -9999.0
         ndvi_pf(l)         = -9999.0
-        qflx_snomelt_pf(l) = -9999.0
+        qflx_snobot_pf(l) = -9999.0 ! @AXRY
+        soil_ice_pf(l)     = -9999.0 ! @AXRY
+        snowat_pf(l)       = -9999.0  ! @AXRY
         !@JMC end add ouputs
         t_g_pf(l)          = -9999.0
         qirr_pf(l)         = -9999.0
