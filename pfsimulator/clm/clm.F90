@@ -117,6 +117,8 @@ snowage_dirt_soot_vispf,snowage_dirt_soot_nirpf,snowage_reset_factorpf) ! @AXRY 
   real(r8) :: qflx_snobot_pf((nx+2)*(ny+2)*3)     ! liquid water flux at snowpack bottom @AXRY              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: soil_ice_pf((nx+2)*(ny+2)*3)            ! soil ice content kg/m2           output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: snowat_pf((nx+2)*(ny+2)*3)            ! snowpack water content  kg/m2         output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: soil_ice_total                      ! temporary calculation variable
+  real(r8) :: snowat_total                        ! temporary calculation variable
 !@LRH (JMC) end add outputs
   real(r8) :: t_g_pf((nx+2)*(ny+2)*3)            ! t_grnd           output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: t_soi_pf((nx+2)*(ny+2)*(pf_nlevsoi+2))!tsoil             output var to send to ParFlow, on grid w/ ghost nodes for current proc, but nz=10 (3D)
@@ -763,15 +765,17 @@ snowage_dirt_soot_vispf,snowage_dirt_soot_nirpf,snowage_reset_factorpf) ! @AXRY 
         ndvi_pf(l)         = clm(t)%ndvi
         qflx_snobot_pf(l) = clm(t)%qflx_snobot ! @AXRY
        
-       soil_ice_total = 0.0d0
-       do k = 1, nlevsoi
-          soil_ice_total = soil_ice_total + clm(t)%h2osoi_ice(k)
-       enddo
+        soil_ice_total = 0.0d0
+        do k = 1, nlevsoi
+           soil_ice_total = soil_ice_total + clm(t)%h2osoi_ice(k)
+        enddo
         soil_ice_pf(l)     = soil_ice_total ! @AXRY
-       snowat_total = 0.0d0
-       do k = clm%snl+1, 0
-          snowat_total = snowat_total + clm(t)%h2osoi_liq(k)
-       enddo
+        snowat_total = 0.0d0
+        if (clm(t)%snl < 0) then
+           do k = clm(t)%snl+1, 0
+              snowat_total = snowat_total + clm(t)%h2osoi_liq(k)
+           enddo
+        endif
         snowat_pf(l)       = snowat_total ! @AXRY
 
         !@LRH (JMC) end add outputs
