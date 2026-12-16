@@ -141,9 +141,12 @@ subroutine clm_typini (ntiles, clm, istep_pf)
      clm(k)%h2osoi_liq(:)      = NaN   ! liquid water (kg/m2)
      clm(k)%h2osoi_ice(:)      = NaN   ! ice lens (kg/m2)
      clm(k)%frac_sno           = NaN   ! fractional snow cover
+     clm(k)%coszen_avg         = 0.0d0 ! exponentially smoothed cos(SZA) for SZA frac_sno @AXRY after @RMM2025
      clm(k)%t_veg              = NaN   ! leaf temperature [K]
      clm(k)%h2ocan             = NaN   ! depth of water on foliage [kg/m2/s]
      clm(k)%snowage            = NaN   ! non dimensional snow age [-]
+     clm(k)%snowage_vis        = NaN   ! VIS band snow age [-] @AXRY/@RMM 2025
+     clm(k)%snowage_nir        = NaN   ! NIR band snow age [-] @AXRY/@RMM 2025
      clm(k)%h2osno             = NaN   ! snow mass (kg/m2)
      clm(k)%h2osno_old         = NaN   ! snow mass for previous time step (kg/m2)
      clm(k)%snowdp             = NaN   ! snow depth (m)
@@ -187,6 +190,7 @@ subroutine clm_typini (ntiles, clm, istep_pf)
      clm(k)%qflx_sub_snow      = NaN  ! sublimation rate from snow pack (mm h2o /s) [+]
      clm(k)%qflx_dew_snow      = NaN  ! surface dew added to snow pack (mm h2o /s) [+]
      clm(k)%qflx_snomelt       = NaN  ! rate of snowmelt [kg/(m2 s)]
+     clm(k)%qflx_snobot        = NaN  ! liquid water flux at snowpack bottom [kg/(m2 s)] @AXRY
 
      ! added to be consistent with LSM
      clm(k)%eflx_snomelt       = NaN 

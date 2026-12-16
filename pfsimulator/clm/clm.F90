@@ -5,13 +5,23 @@ start_time,pdx,pdy,pdz,ix,iy,nx,ny,nz,nx_f,ny_f,nz_f,nz_rz,ip,npp,npq,npr,gnx,gn
 prcp_pf,tas_pf,u_pf,v_pf,patm_pf,qatm_pf,lai_pf,sai_pf,z0m_pf,displa_pf,                               &
 slope_x_pf,slope_y_pf,                                                                                 &
 eflx_lh_pf,eflx_lwrad_pf,eflx_sh_pf,eflx_grnd_pf,                                                     &
-qflx_tot_pf,qflx_grnd_pf,qflx_soi_pf,qflx_eveg_pf,qflx_tveg_pf,qflx_in_pf,swe_pf,t_g_pf,               &
+qflx_tot_pf,qflx_grnd_pf,qflx_soi_pf,qflx_eveg_pf,qflx_tveg_pf,qflx_in_pf,swe_pf,snd_pf,snoalb_pf,    &
+surfalb_pf,snowage_pf,ndvi_pf,qflx_snobot_pf,soil_ice_pf,snowat_pf,t_g_pf,                                                 &!@LRH (JMC,AXRY) add outputs 
 t_soi_pf,clm_dump_interval,clm_1d_out,clm_forc_veg,clm_output_dir,clm_output_dir_length,clm_bin_output_dir,         &
 write_CLM_binary,slope_accounting_CLM,beta_typepf,veg_water_stress_typepf,wilting_pointpf,field_capacitypf,                 &
 res_satpf,irr_typepf, irr_cyclepf, irr_ratepf, irr_startpf, irr_stoppf, irr_thresholdpf,               &
 qirr_pf,qirr_inst_pf,irr_flag_pf,irr_thresholdtypepf,soi_z,clm_next,clm_write_logs,                    &
-clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak)
-
+clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak,                            &
+snow_partition_typepf,tw_thresholdpf,thin_snow_dampingpf,thin_snow_thresholdpf,                       &
+snow_tcritpf,snow_t_lowpf,snow_t_highpf,snow_transition_widthpf,                                     &
+dai_apf,dai_bpf,dai_cpf,dai_dpf,jennings_apf,jennings_bpf,jennings_gpf,                              &
+sza_snow_dampingpf,sza_damping_coszen_refpf,sza_damping_coszen_minpf,                                 &
+albedo_schemepf,albedo_vis_newpf,albedo_nir_newpf,albedo_minpf,                                        &
+albedo_decay_vispf,albedo_decay_nirpf,albedo_accum_apf,albedo_thaw_apf,                               &
+frac_sno_typepf,frac_sno_roughnesspf,frac_sno_roughness_minpf,frac_sno_roughness_maxpf,        &
+frac_sno_gamma_szapf,frac_sno_tau_szapf,                                                          &
+snowage_tau0_vispf,snowage_tau0_nirpf,snowage_grain_growth_vispf,snowage_grain_growth_nirpf,        &
+snowage_dirt_soot_vispf,snowage_dirt_soot_nirpf,snowage_reset_factorpf) ! @AXRY after @RMM2025
   !=========================================================================
   !
   !  CLMCLMCLMCLMCLMCLMCLMCLMCL  A community developed and sponsored, freely   
@@ -98,6 +108,18 @@ clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak)
   real(r8) :: qflx_tveg_pf((nx+2)*(ny+2)*3)      ! h2o_flux (veg-t) output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: qflx_in_pf((nx+2)*(ny+2)*3)        ! h2o_flux (infil) output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: swe_pf((nx+2)*(ny+2)*3)            ! swe              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+   !@LRH (JMC) add outputs
+  real(r8) :: snd_pf((nx+2)*(ny+2)*3)              ! snow depth              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: snoalb_pf((nx+2)*(ny+2)*3)           ! snow albedo              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: surfalb_pf((nx+2)*(ny+2)*3)          ! surface albedo              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: snowage_pf((nx+2)*(ny+2)*3)          ! snow adimensional age              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: ndvi_pf((nx+2)*(ny+2)*3)             ! ndvi              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: qflx_snobot_pf((nx+2)*(ny+2)*3)     ! liquid water flux at snowpack bottom @AXRY              output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: soil_ice_pf((nx+2)*(ny+2)*3)            ! soil ice content kg/m2           output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: snowat_pf((nx+2)*(ny+2)*3)            ! snowpack water content  kg/m2         output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
+  real(r8) :: soil_ice_total                      ! temporary calculation variable
+  real(r8) :: snowat_total                        ! temporary calculation variable
+!@LRH (JMC) end add outputs
   real(r8) :: t_g_pf((nx+2)*(ny+2)*3)            ! t_grnd           output var to send to ParFlow, on grid w/ ghost nodes for current proc but nz=1 (2D)
   real(r8) :: t_soi_pf((nx+2)*(ny+2)*(pf_nlevsoi+2))!tsoil             output var to send to ParFlow, on grid w/ ghost nodes for current proc, but nz=10 (3D)
   real(r8) :: sw_pf((nx+2)*(ny+2)*3)             ! SW rad, passed from PF
@@ -145,6 +167,55 @@ clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak)
   real(r8) :: irr_stoppf                         ! irrigation daily stop tie for constant cycle
   real(r8) :: irr_thresholdpf                    ! irrigation threshold criteria for deficit cycle (units of soil moisture content)
   integer  :: irr_thresholdtypepf                ! irrigation threshold criteria type -- top layer, bottom layer, column avg
+
+  ! snow parameterization keys @AXRY after @RMM 2025
+  integer  :: snow_partition_typepf              ! rain-snow partition: 0=CLM, 1=wb thresh, 2=wb lin, 3=Dai, 4=Jennings
+  real(r8) :: tw_thresholdpf                     ! wetbulb temperature threshold for snow [K]
+  real(r8) :: thin_snow_dampingpf                ! thin snow energy damping factor [0-1]
+  real(r8) :: thin_snow_thresholdpf              ! SWE threshold for damping [kg/m2]
+  real(r8) :: snow_tcritpf                       ! initial T classification threshold above tfrz [K], default 2.5
+  real(r8) :: snow_t_lowpf                       ! CLM method lower T threshold [K], default 273.16
+  real(r8) :: snow_t_highpf                      ! CLM method upper T threshold [K], default 275.16
+  real(r8) :: snow_transition_widthpf            ! WetbulbLinear half-width [K], default 1.0
+  real(r8) :: dai_apf                            ! Dai (2008) coefficient a, default -48.2292
+  real(r8) :: dai_bpf                            ! Dai (2008) coefficient b, default 0.7205
+  real(r8) :: dai_cpf                            ! Dai (2008) coefficient c, default 1.1662
+  real(r8) :: dai_dpf                            ! Dai (2008) coefficient d, default 1.0223
+  real(r8) :: jennings_apf                       ! Jennings (2018) intercept, default -10.04
+  real(r8) :: jennings_bpf                       ! Jennings (2018) T coefficient, default 1.41
+  real(r8) :: jennings_gpf                       ! Jennings (2018) RH coefficient, default 0.09
+
+  ! SZA snow damping keys @AXRY after @RMM 2025
+  real(r8) :: sza_snow_dampingpf                 ! SZA damping factor [0-1], 1.0=disabled
+  real(r8) :: sza_damping_coszen_refpf           ! reference coszen for damping onset
+  real(r8) :: sza_damping_coszen_minpf           ! coszen at max damping
+
+  ! snow albedo parameterization keys @AXRY after @RMM 2025
+  integer  :: albedo_schemepf                    ! albedo scheme: 0=CLM, 1=VIC, 2=Tarboton
+  real(r8) :: albedo_vis_newpf                   ! fresh snow VIS albedo [0-1]
+  real(r8) :: albedo_nir_newpf                   ! fresh snow NIR albedo [0-1]
+  real(r8) :: albedo_minpf                       ! minimum albedo floor [0-1]
+  real(r8) :: albedo_decay_vispf                 ! VIS decay coefficient [0-1]
+  real(r8) :: albedo_decay_nirpf                 ! NIR decay coefficient [0-1]
+  real(r8) :: albedo_accum_apf                   ! VIC cold-phase decay base
+  real(r8) :: albedo_thaw_apf                    ! VIC melt-phase decay base
+
+  ! frac_sno parameterization keys @AXRY after @RMM 2025
+  integer  :: frac_sno_typepf                    ! frac_sno scheme: 0=CLM (default), 1=SZA
+  real(r8) :: frac_sno_roughnesspf               ! roughness length for frac_sno [m] (case 0)
+  real(r8) :: frac_sno_roughness_minpf           ! min roughness for SZA interp [m] (case 1)
+  real(r8) :: frac_sno_roughness_maxpf           ! max roughness for SZA interp [m] (case 1)
+  real(r8) :: frac_sno_gamma_szapf               ! SZA power-law exponent [-] (case 1)
+  real(r8) :: frac_sno_tau_szapf                 ! EMA smoothing window [hours]
+
+  ! snow age VIS/NIR separation keys @AXRY after @RMM 2025
+  real(r8) :: snowage_tau0_vispf                 ! VIS e-folding time [s]
+  real(r8) :: snowage_tau0_nirpf                 ! NIR e-folding time [s]
+  real(r8) :: snowage_grain_growth_vispf         ! VIS grain growth factor [K]
+  real(r8) :: snowage_grain_growth_nirpf         ! NIR grain growth factor [K]
+  real(r8) :: snowage_dirt_soot_vispf            ! VIS dirt/soot factor [-]
+  real(r8) :: snowage_dirt_soot_nirpf            ! NIR dirt/soot factor [-]
+  real(r8) :: snowage_reset_factorpf             ! fresh snow reset factor [-]
 
   ! local indices & counters
   integer  :: i,j,k,k1,j1,l1                     ! indices for local looping
@@ -445,7 +516,7 @@ clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak)
            !! BH: the following overwrites the root fraction definition which is previously set up in drv_clmini.F90 
 		   !! BH: but based on constant DZ, regardless of pf_dz_mult.
            do bj = 1, nlevsoi-1
-           clm(t)%rootfr(bj) = .5*( exp(-tile(t)%roota*clm(t)%zi(bj-1))  &
+              clm(t)%rootfr(bj) = .5*( exp(-tile(t)%roota*clm(t)%zi(bj-1))  &
                            + exp(-tile(t)%rootb*clm(t)%zi(bj-1))  &
                            - exp(-tile(t)%roota*clm(t)%zi(bj  ))  &
                            - exp(-tile(t)%rootb*clm(t)%zi(bj  )) )
@@ -517,6 +588,56 @@ clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak)
            clm(t)%wilting_point      = wilting_pointpf
            clm(t)%field_capacity     = field_capacitypf
            clm(t)%res_sat            = res_satpf
+
+           ! for snow parameterization @AXRY after @RMM 2025
+           clm(t)%snow_partition_type  = snow_partition_typepf
+           clm(t)%tw_threshold         = tw_thresholdpf
+           clm(t)%thin_snow_damping    = thin_snow_dampingpf
+           clm(t)%thin_snow_threshold  = thin_snow_thresholdpf
+           clm(t)%snow_tcrit           = snow_tcritpf
+           clm(t)%snow_t_low           = snow_t_lowpf
+           clm(t)%snow_t_high          = snow_t_highpf
+           clm(t)%snow_transition_width = snow_transition_widthpf
+           clm(t)%dai_a                = dai_apf
+           clm(t)%dai_b                = dai_bpf
+           clm(t)%dai_c                = dai_cpf
+           clm(t)%dai_d                = dai_dpf
+           clm(t)%jennings_a           = jennings_apf
+           clm(t)%jennings_b           = jennings_bpf
+           clm(t)%jennings_g           = jennings_gpf
+
+           ! for SZA snow damping @AXRY after @RMM 2025
+           clm(t)%sza_snow_damping        = sza_snow_dampingpf
+           clm(t)%sza_damping_coszen_ref  = sza_damping_coszen_refpf
+           clm(t)%sza_damping_coszen_min  = sza_damping_coszen_minpf
+           clm(t)%coszen                  = 0.5d0  ! initialize to reference value
+
+           ! for snow albedo parameterization @AXRY after @RMM 2025
+           clm(t)%albedo_scheme        = albedo_schemepf
+           clm(t)%albedo_vis_new       = albedo_vis_newpf
+           clm(t)%albedo_nir_new       = albedo_nir_newpf
+           clm(t)%albedo_min           = albedo_minpf
+           clm(t)%albedo_decay_vis     = albedo_decay_vispf
+           clm(t)%albedo_decay_nir     = albedo_decay_nirpf
+           clm(t)%albedo_accum_a       = albedo_accum_apf
+           clm(t)%albedo_thaw_a        = albedo_thaw_apf
+
+           ! for frac_sno parameterization @AXRY after @RMM 2025
+           clm(t)%frac_sno_type        = frac_sno_typepf
+           clm(t)%frac_sno_roughness   = frac_sno_roughnesspf
+           clm(t)%frac_sno_roughness_min = frac_sno_roughness_minpf
+           clm(t)%frac_sno_roughness_max = frac_sno_roughness_maxpf
+           clm(t)%frac_sno_gamma_sza   = frac_sno_gamma_szapf
+           clm(t)%frac_sno_tau_sza     = frac_sno_tau_szapf
+
+           ! for snow age VIS/NIR separation @AXRY after @RMM 2025
+           clm(t)%snowage_tau0_vis        = snowage_tau0_vispf
+           clm(t)%snowage_tau0_nir        = snowage_tau0_nirpf
+           clm(t)%snowage_grain_growth_vis = snowage_grain_growth_vispf
+           clm(t)%snowage_grain_growth_nir = snowage_grain_growth_nirpf
+           clm(t)%snowage_dirt_soot_vis   = snowage_dirt_soot_vispf
+           clm(t)%snowage_dirt_soot_nir   = snowage_dirt_soot_nirpf
+           clm(t)%snowage_reset_factor    = snowage_reset_factorpf
 
            ! for irrigation
            clm(t)%irr_type           = irr_typepf
@@ -636,6 +757,28 @@ clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak)
         qflx_tveg_pf(l)    = clm(t)%qflx_tran_veg
         qflx_in_pf(l)      = clm(t)%qflx_infl 
         swe_pf(l)          = clm(t)%h2osno 
+        !@LRH (JMC) add outputs
+        snd_pf(l)          = clm(t)%snowdp
+        snoalb_pf(l)       = clm(t)%snoalb
+        surfalb_pf(l)      = clm(t)%surfalb
+        snowage_pf(l)       = clm(t)%snowage
+        ndvi_pf(l)         = clm(t)%ndvi
+        qflx_snobot_pf(l) = clm(t)%qflx_snobot ! @AXRY
+       
+        soil_ice_total = 0.0d0
+        do k = 1, nlevsoi
+           soil_ice_total = soil_ice_total + clm(t)%h2osoi_ice(k)
+        enddo
+        soil_ice_pf(l)     = soil_ice_total ! @AXRY
+        snowat_total = 0.0d0
+        if (clm(t)%snl < 0) then
+           do k = clm(t)%snl+1, 0
+              snowat_total = snowat_total + clm(t)%h2osoi_liq(k)
+           enddo
+        endif
+        snowat_pf(l)       = snowat_total ! @AXRY
+
+        !@LRH (JMC) end add outputs
         t_g_pf(l)          = clm(t)%t_grnd
         qirr_pf(l)         = clm(t)%qflx_qirr
         irr_flag_pf(l)     = clm(t)%irr_flag
@@ -651,6 +794,16 @@ clm_last_rst,clm_daily_rst,rz_water_stress_typepf, pf_nlevsoi, pf_nlevlak)
         qflx_tveg_pf(l)    = -9999.0
         qflx_in_pf(l)      = -9999.0
         swe_pf(l)          = -9999.0
+        !@JMC add outputs
+        snd_pf(l)          = -9999.0
+        snoalb_pf(l)       = -9999.0
+        surfalb_pf(l)      = -9999.0
+        snowage_pf(l)       = -9999.0
+        ndvi_pf(l)         = -9999.0
+        qflx_snobot_pf(l) = -9999.0 ! @AXRY
+        soil_ice_pf(l)     = -9999.0 ! @AXRY
+        snowat_pf(l)       = -9999.0  ! @AXRY
+        !@JMC end add ouputs
         t_g_pf(l)          = -9999.0
         qirr_pf(l)         = -9999.0
         irr_flag_pf(l)     = -9999.0
