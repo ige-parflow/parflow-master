@@ -62,13 +62,13 @@ subroutine clm_meltfreeze (fact,     brr,       hs,     dhsdT,  &
        temp1                            ! temporary variables [kg/m2]
 
   real(r8), dimension(clm%snl+1 : nlevsoi) :: wmass0, wice0, wliq0
-  real(r8)  propor,tinc  
+  real(r8)  propor,tinc
 
-  ! @AXRY/@RMM 2025: Combined thin snow + SZA damping variables
+  ! @RMM 2025: Combined thin snow + SZA damping variables
   real(r8) :: damping_factor        ! combined damping factor
   real(r8) :: depth_damping_factor  ! depth-based (thin snow) damping component
   real(r8) :: sza_damping_factor    ! SZA-based damping component
-  
+
 !=== End Variable List ===================================================
 
 ! Initial 
@@ -124,7 +124,7 @@ subroutine clm_meltfreeze (fact,     brr,       hs,     dhsdT,  &
      endif
   enddo
 
-! @AXRY/@RMM 2025: Apply combined thin-snow and SZA-based damping to snow layer melt energy
+! @RMM 2025: Apply combined thin-snow and SZA-based damping to snow layer melt energy
 ! Both effects can be enabled independently and combine multiplicatively:
 ! - Thin snow damping: reduces melt when SWE is below threshold
 ! - SZA damping: reduces melt at high solar zenith angles where CLM underestimates albedo

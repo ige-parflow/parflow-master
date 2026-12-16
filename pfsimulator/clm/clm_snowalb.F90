@@ -14,7 +14,7 @@ subroutine clm_snowalb (clm, coszen, nband, ind, alb)
 !
 !-----------------------------------------------------------------------
 ! $Id: clm_snowalb.F90,v 1.1.1.1 2006/02/14 23:05:52 kollet Exp $
-! Modified @AXRY/@RMM 2025 - configurable albedo parameters and alternative schemes
+! Modified @RMM 2025 - configurable albedo parameters and alternative schemes
 !-----------------------------------------------------------------------
 
   use precision

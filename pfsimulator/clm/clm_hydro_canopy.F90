@@ -32,7 +32,7 @@ subroutine clm_hydro_canopy (clm)
   use clm_varcon, only : tfrz, istice, istwet, istsoil
   implicit none
 
-  ! Parameters for saturation vapor pressure calculation @AXRY after °RMM2025
+  ! Parameters for saturation vapor pressure calculation
   real(r8), parameter :: es_a = 611.2d0      ! [Pa] reference saturation vapor pressure
   real(r8), parameter :: es_b = 17.67d0      ! coefficient for Clausius-Clapeyron
   real(r8), parameter :: es_c = 243.5d0      ! [C] coefficient for Clausius-Clapeyron
@@ -61,7 +61,7 @@ subroutine clm_hydro_canopy (clm)
   real(r8)    :: &
        dewmxi               ! inverse of maximum allowed dew [1/mm]
 
-  ! Variables for wetbulb rain-snow partitioning @AXRY after @RMM 2025
+  ! Variables for wetbulb rain-snow partitioning @RMM 2025
   real(r8) :: t_c             ! air temperature in Celsius
   real(r8) :: t_wb            ! wetbulb temperature in Celsius
   real(r8) :: t_wb_k          ! wetbulb temperature in Kelvin
@@ -111,7 +111,17 @@ subroutine clm_hydro_canopy (clm)
 
         ! Direct throughfall
 
-        fpi = 0.25d0*(1. - exp(-0.5*(clm%elai + clm%esai)))
+        if (clm%interception_scheme == 1) then
+           ! CLM5 tanh interception (Lawrence et al. 2019)
+           fpi = clm%interception_tanh_alpha                             &
+                 * tanh(clm%elai + clm%esai)
+        else if (clm%interception_fpi_max /= 0.25d0) then
+           fpi = clm%interception_fpi_max                                &
+                 * (1.d0 - exp(-0.5d0*(clm%elai + clm%esai)))
+        else
+           ! Original CLM3 expression for bit-for-bit backward compat
+           fpi = 0.25d0*(1. - exp(-0.5*(clm%elai + clm%esai)))
+        endif
         qflx_through  = prcp*(1.-fpi)*clm%frac_veg_nosno
 
         ! Water storage of intercepted precipitation and dew
@@ -162,18 +172,18 @@ subroutine clm_hydro_canopy (clm)
 
   ! 1.3 The percentage of liquid water by mass, which is arbitrarily set to
   !     vary linearly with air temp, from 0% at 273.16 to 40% max at 275.16.
-  !     @AXRY/@RMM 2025: Only use itypprc shortcut for CLM default method (type 0).
+  !     @RMM 2025: Only use itypprc shortcut for CLM default method (type 0).
   !     Wetbulb methods (type 1,2) need to run regardless of itypprc to catch
   !     cases where air temp is warm but wetbulb is cold (humid conditions).
 
-    if (clm%itypprc <= 1 .and. clm%snow_partition_type == 0) then
+  if (clm%itypprc <= 1 .and. clm%snow_partition_type == 0) then
      flfall = 1.                              ! fraction of liquid water within falling precip.
      clm%qflx_snow_grnd = 0.                  ! ice onto ground (mm/s)
      clm%qflx_rain_grnd = clm%qflx_prec_grnd  ! liquid water onto ground (mm/s)
      dz_snowf = 0.                            ! rate of snowfall, snow depth/s (m/s)
   else
      ! @RMM 2025: Select rain-snow partitioning method
-     ! snow_partition_type: 0=CLM linear, 1=wetbulb thresh, 2=wetbulb sigmoid, 3=Dai, 4=Jennings ! @AXRY
+     ! snow_partition_type: 0=CLM linear, 1=wetbulb thresh, 2=wetbulb linear, 3=Dai, 4=Jennings
      select case (clm%snow_partition_type)
 
      case (1, 2)  ! Wetbulb-based methods
@@ -204,7 +214,7 @@ subroutine clm_hydro_canopy (clm)
              - 4.686035d0
 
         ! Convert wetbulb to Kelvin for comparison
-        !t_wb_k = t_wb + tfrz
+        t_wb_k = t_wb + tfrz
 
         if (clm%snow_partition_type == 1) then
            ! Wetbulb threshold method: all snow below threshold, all rain above
@@ -213,23 +223,16 @@ subroutine clm_hydro_canopy (clm)
            else
               flfall = 1.0d0  ! all rain
            endif
-
-       ! @AXRY modifying the wetbulb linear case to introduce my own sigmoid of Twetbulb (tw_threshold can be used to shift the formula in temperature)
-        else  ! case 2: wetbulb sigmoid
-           psnow = 1.0d0 / (1.0d0 + exp(2.18d0 * (t_wb + clm%tw_threshold - 1.73d0)))**4.47d0 
-           flfall = 1.0d0 - psnow
-
-       !else  ! case 2: wetbulb linear
+        else  ! case 2: wetbulb linear
            ! Linear transition over configurable range centered on threshold
-          !if (t_wb_k <= clm%tw_threshold - clm%snow_transition_width) then
-             !flfall = 0.0d0
-          !else if (t_wb_k >= clm%tw_threshold + clm%snow_transition_width) then
-             !flfall = 1.0d0
-          !else
-             !flfall = (t_wb_k - (clm%tw_threshold - clm%snow_transition_width)) / &
-                      !(2.0d0 * clm%snow_transition_width)
-          !endif
-        ! end @AXRY
+           if (t_wb_k <= clm%tw_threshold - clm%snow_transition_width) then
+              flfall = 0.0d0
+           else if (t_wb_k >= clm%tw_threshold + clm%snow_transition_width) then
+              flfall = 1.0d0
+           else
+              flfall = (t_wb_k - (clm%tw_threshold - clm%snow_transition_width)) / &
+                       (2.0d0 * clm%snow_transition_width)
+           endif
         endif
 
      case (3)  ! Dai (2008) sigmoidal method
@@ -278,7 +281,6 @@ subroutine clm_hydro_canopy (clm)
         endif
 
      end select
-     ! end modif 1.3 @AXRY/RMM2025
 
      ! Use Alta relationship, Anderson(1976); LaChapelle(1961), 
      ! U.S.Department of Agriculture Forest Service, Project F, 
@@ -302,8 +304,8 @@ subroutine clm_hydro_canopy (clm)
         clm%h2osno=0.
         clm%snowdp=0.
         clm%snowage=0.
-        clm%snowage_vis=0.   ! @AXRY/@RMM 2025
-        clm%snowage_nir=0.   ! @AXRY/@RMM 2025
+        clm%snowage_vis=0.   ! @RMM 2025
+        clm%snowage_nir=0.   ! @RMM 2025
      endif
 
   endif
@@ -318,11 +320,19 @@ subroutine clm_hydro_canopy (clm)
   ! fdry is the fraction of elai (***now in LSM***) which is dry because only leaves
   ! can transpire.  Adjusted for stem area which does not transpire.
 
-  if (clm%h2ocan > 0. .and. clm%frac_veg_nosno == 1) then
-     vegt     = clm%frac_veg_nosno*(clm%elai + clm%esai)
-     dewmxi   = 1.0/clm%dewmx
-     clm%fwet = ((dewmxi/vegt)*clm%h2ocan)**.666666666666
-     clm%fwet = min(clm%fwet,dble(1.0))     ! Check for maximum limit of fwet
+  if (clm%frac_veg_nosno == 1) then
+     if (clm%h2ocan > 0.) then
+        vegt     = clm%frac_veg_nosno*(clm%elai + clm%esai)
+        dewmxi   = 1.0/clm%dewmx
+        if (clm%fwet_exponent /= 0.6667d0) then
+           clm%fwet = ((dewmxi/vegt)*clm%h2ocan)**clm%fwet_exponent
+        else
+           clm%fwet = ((dewmxi/vegt)*clm%h2ocan)**.666666666666
+        endif
+        clm%fwet = min(clm%fwet,dble(1.0))     ! Check for maximum limit of fwet
+     else
+        clm%fwet = 0.
+     endif
      clm%fdry = (1.-clm%fwet)*clm%elai/(clm%elai+clm%esai)
   else
      clm%fwet = 0.
@@ -344,8 +354,8 @@ subroutine clm_hydro_canopy (clm)
      clm%z(0) = -0.5*clm%dz(0)
      clm%zi(-1) = -clm%dz(0)
      clm%snowage = 0.                             ! snow age
-     clm%snowage_vis = 0.                         ! VIS band snow age @AXRY/@RMM 2025
-     clm%snowage_nir = 0.                         ! NIR band snow age @AXRY/@RMM 2025
+     clm%snowage_vis = 0.                         ! VIS band snow age @RMM 2025
+     clm%snowage_nir = 0.                         ! NIR band snow age @RMM 2025
      clm%t_soisno (0) = min(tfrz, clm%forc_t)     ! K
      clm%h2osoi_ice(0) = clm%h2osno               ! kg/m2
      clm%h2osoi_liq(0) = 0.                       ! kg/m2

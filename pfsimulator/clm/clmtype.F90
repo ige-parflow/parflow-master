@@ -242,6 +242,7 @@ module clmtype
      real(r8) :: field_capacity ! field capacity from PF in m or [-] depending @RMM
      integer  :: vegwaterstresstype ! water stress formution type from PF @RMM
      integer  :: rzwaterstress  ! water stress averaged over RZ (default=0) or variable @RMM
+     real(r8) :: omega_max      ! max compensation factor for compensatory RWU (Li et al 2001) @RMM
 
      integer  :: beta_type      ! evap/beta formution type from PF @RMM
      real(r8) :: res_sat        ! residual saturation from PF [-] for use in beta @RMM
@@ -387,6 +388,16 @@ module clmtype
 
      integer :: soi_z ! NBE added
 
+! ET formulation improvements @RMM 2026
+! (placed at end of struct to preserve existing field offsets)
+     logical  :: photosyn_custom ! true when drv_vegp.dat provides PFT photosynthesis params
+     integer  :: stomata_scheme  ! stomatal model: 0=BallBerry (default), 1=Medlyn
+     real(r8) :: g1_medlyn       ! Medlyn stomatal slope parameter (kPa^0.5)
+     real(r8) :: interception_fpi_max ! max interception fraction coefficient [-]
+     real(r8) :: fwet_exponent        ! power-law exponent for wet canopy fraction [-]
+     integer  :: interception_scheme  ! interception scheme: 0=CLM3, 1=CLM5Tanh @RMM 2026
+     real(r8) :: interception_tanh_alpha ! CLM5 tanh scaling coeff [-], default 1.0 @RMM 2026
+     real(r8) :: clump_index         ! vegetation clumping index [0-1], 1=no clumping @RMM 2026
 
 !=== End Variable List ===================================================
 

@@ -269,7 +269,6 @@ wc_test.Solver.MaxIter = 9000
 wc_test.Solver.Nonlinear.MaxIter = 100
 wc_test.Solver.Nonlinear.ResidualTol = 1e-5
 wc_test.Solver.Nonlinear.EtaChoice = "Walker1"
-wc_test.Solver.Nonlinear.EtaValue = 0.01
 wc_test.Solver.Nonlinear.UseJacobian = True
 wc_test.Solver.Nonlinear.DerivativeEpsilon = 1e-12
 wc_test.Solver.Nonlinear.StepTol = 1e-30
@@ -405,5 +404,7 @@ data_wcy = read_pfb(os.path.join(base, "channel_width_example.out.wc_y.pfb"))
 if not np.array_equal(data_wcx, ones_array) or not np.array_equal(data_wcy, ones_array):
     print(f"{run_name} : FAILED")
     sys.exit(1)
+else:
+    print(f"{run_name} : PASSED")
 
 # Do same checks as in constant case (read wc_y & y and check they are right)

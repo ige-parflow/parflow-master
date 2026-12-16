@@ -680,9 +680,9 @@ extern amps_Buffer *amps_BufferFreeList;
  * @param comm Communication context [IN]
  * @param dest Destination rank [IN]
  * @param invoice Data to send [IN]
- * @return Error code
+ * @return amps_Handle
  */
-#define amps_ISend(comm, dest, invoice) 0, amps_Send((comm), (dest), (invoice))
+#define amps_ISend(comm, dest, invoice) (amps_Send((comm), (dest), (invoice)), NULL)
 
 #define amps_new(comm, size) malloc((size_t)(size))
 #define amps_free(comm, buf) free((char*)buf)
@@ -1064,23 +1064,7 @@ static inline void amps_cuda_error(cudaError_t err, const char *file, int line)
 #endif
 
 #ifdef PARFLOW_HAVE_RMM
-#include <rmm/rmm_api.h>
-/**
- * @brief RMM error handling.
- *
- * If error detected, print error message and exit.
- *
- * @param expr RMM error (of type rmmError_t) [IN]
- */
-#define RMM_ERRCHK(err) (amps_rmm_error(err, __FILE__, __LINE__))
-static inline void amps_rmm_error(rmmError_t err, const char *file, int line)
-{
-  if (err != RMM_SUCCESS)
-  {
-    printf("\n\n%s in %s at line %d\n", rmmGetErrorString(err), file, line);
-    exit(1);
-  }
-}
+#include "amps_rmm_wrapper.h"
 #endif
 
 /*--------------------------------------------------------------------------
@@ -1175,7 +1159,7 @@ static inline void *_amps_talloc_cuda(size_t size)
   void *ptr = NULL;
 
 #ifdef PARFLOW_HAVE_RMM
-  RMM_ERRCHK(rmmAlloc(&ptr, size, 0, __FILE__, __LINE__));
+  ptr = amps_rmmAlloc(size);
 #elif defined(PARFLOW_HAVE_UMPIRE)
   ptr = amps_umpireAlloc(size);
 #else
@@ -1201,7 +1185,7 @@ static inline void *_amps_ctalloc_cuda(size_t size)
   void *ptr = NULL;
 
 #ifdef PARFLOW_HAVE_RMM
-  RMM_ERRCHK(rmmAlloc(&ptr, size, 0, __FILE__, __LINE__));
+  ptr = amps_rmmAlloc(ptr);
 #elif defined(PARFLOW_HAVE_UMPIRE)
   ptr = amps_umpireAlloc(size);
 #else
@@ -1224,7 +1208,7 @@ static inline void *_amps_ctalloc_cuda(size_t size)
 static inline void _amps_tfree_cuda(void *ptr)
 {
 #ifdef PARFLOW_HAVE_RMM
-  RMM_ERRCHK(rmmFree(ptr, 0, __FILE__, __LINE__));
+  amps_rmmFree(ptr);
 #elif defined(PARFLOW_HAVE_UMPIRE)
   ptr = amps_umpireFree(ptr);
 #else
@@ -1253,10 +1237,10 @@ static inline void _amps_tfree_cuda(void *ptr)
  * @return Pointer to the allocated dataspace
  */
 
-#define amps_TAlloc(type, count) ((count > 0) ? (type*)_amps_talloc_cuda((unsigned int)(sizeof(type) * (count))) : NULL)
+#define amps_TAlloc(type, count) ((count > 0) ? (type*)_amps_talloc_cuda((size_t)(sizeof(type) * (count))) : NULL)
 
 /** Same as \ref amps_TAlloc for amps cuda layer */
-#define amps_TAlloc_managed(type, count) ((count > 0) ? (type*)_amps_talloc_cuda((unsigned int)(sizeof(type) * (count))) : NULL)
+#define amps_TAlloc_managed(type, count) ((count > 0) ? (type*)_amps_talloc_cuda((size_t)(sizeof(type) * (count))) : NULL)
 
 /*===========================================================================*/
 /**
@@ -1279,10 +1263,10 @@ static inline void _amps_tfree_cuda(void *ptr)
  * @return Pointer to the allocated dataspace
  */
 
-#define amps_CTAlloc(type, count) ((count) ? (type*)_amps_ctalloc_cuda((unsigned int)(sizeof(type) * (count))) : NULL)
+#define amps_CTAlloc(type, count) ((count) ? (type*)_amps_ctalloc_cuda((size_t)(sizeof(type) * (count))) : NULL)
 
 /** Same as \ref amps_CTAlloc for amps cuda layer */
-#define amps_CTAlloc_managed(type, count) ((count) ? (type*)_amps_ctalloc_cuda((unsigned int)(sizeof(type) * (count))) : NULL)
+#define amps_CTAlloc_managed(type, count) ((count) ? (type*)_amps_ctalloc_cuda((size_t)(sizeof(type) * (count))) : NULL)
 
 /**
  *

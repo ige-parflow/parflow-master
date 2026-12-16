@@ -68,13 +68,23 @@
 
 #cmakedefine PARFLOW_HAVE_KOKKOS
 
-/* PARFLOW_HAVE_RMM is not defined here because because it is only set 
+
+#cmakedefine PARFLOW_HAVE_RMM
+
+/* 
+is not defined here because because it is only set 
    for the compilation of parflow_exe, parflow_lib, and kinsol sources. 
    RMM must be initialized before it is used, so, for example, 
    the amps tests would fail if used across all compiles.              */
 
 #cmakedefine PARFLOW_HAVE_OMP
 
+#cmakedefine PARFLOW_HAVE_PDI
 #cmakedefine PARFLOW_HAVE_UMPIRE
+
+#cmakedefine KOKKOS_ENABLE_CUDA
+#cmakedefine KOKKOS_ENABLE_HIP
+#cmakedefine Kokkos_ENABLE_SYCL
+#cmakedefine Kokkos_ENABLE_OPENMP_TARGET
 
 #endif // PARFLOW_CONFIG_H

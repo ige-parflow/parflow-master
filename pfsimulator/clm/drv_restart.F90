@@ -62,8 +62,8 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
   real(r8), pointer :: t_veg(:)       ! CLM Leaf Temperature [K]
   real(r8), pointer :: h2osno(:)      ! CLM Snow Cover, Water Equivalent [mm]
   real(r8), pointer :: snowage(:)     ! CLM Non-dimensional snow age [-]
-  real(r8), pointer :: snowage_vis(:) ! CLM VIS band snow age [-] @AXRY after @RMM 2025
-  real(r8), pointer :: snowage_nir(:) ! CLM NIR band snow age [-] @AXRY after @RMM 2025
+  real(r8), pointer :: snowage_vis(:) ! CLM VIS band snow age [-] @RMM 2025
+  real(r8), pointer :: snowage_nir(:) ! CLM NIR band snow age [-] @RMM 2025
   real(r8), pointer :: snowdp(:)      ! CLM Snow Depth [m] 
   real(r8), pointer :: h2ocan(:)      ! CLM Depth of Water on Foliage [mm]
 
@@ -96,8 +96,8 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
   real(r8) :: g_t_veg(drv%nc,drv%nr)          ! CLM Leaf Temperature [K] 
   real(r8) :: g_h2osno(drv%nc,drv%nr)         ! CLM Snow Cover, Water Equivalent [mm] 
   real(r8) :: g_snowage(drv%nc,drv%nr)        ! CLM Non-dimensional snow age [-]
-  real(r8) :: g_snowage_vis(drv%nc,drv%nr)   ! CLM VIS band snow age [-] @AXRY after @RMM 2025
-  real(r8) :: g_snowage_nir(drv%nc,drv%nr)   ! CLM NIR band snow age [-] @AXRY after @RMM 2025
+  real(r8) :: g_snowage_vis(drv%nc,drv%nr)   ! CLM VIS band snow age [-] @RMM 2025
+  real(r8) :: g_snowage_nir(drv%nc,drv%nr)   ! CLM NIR band snow age [-] @RMM 2025
   real(r8) :: g_snowdp(drv%nc,drv%nr)         ! CLM Snow Depth [m] 
   real(r8) :: g_h2ocan(drv%nc,drv%nr)         ! CLM Depth of Water on Foliage [mm]
   real(r8) :: g_frac_sno(drv%nc,drv%nr)       ! CLM Fractional Snow Cover [-]
@@ -160,7 +160,7 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
      read(40) t_veg                !CLM Leaf Temperature [K] 
      read(40) h2osno               !CLM Snow Cover, Water Equivalent [mm] 
      read(40) snowage              !CLM Non-dimensional snow age [-]
-     ! Initialize VIS/NIR snow ages from legacy - will be overwritten if new format @AXRY after @RMM 2025
+     ! Initialize VIS/NIR snow ages from legacy - will be overwritten if new format @RMM 2025
      snowage_vis = snowage
      snowage_nir = snowage
      read(40) snowdp               !CLM Snow Depth [m]
@@ -215,7 +215,7 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
      ! rw=2 write block). iostat gives backward compat: old restarts that lack
      ! these fields keep the legacy defaults set above (vis/nir = snowage,
      ! coszen_avg = 0). Fixed 2026-07-14: vis/nir were previously written
-     ! mid-record with no matching read, desyncing the stream by 2 records. @AXRY after RMM
+     ! mid-record with no matching read, desyncing the stream by 2 records.
      read(40, iostat=ios) coszen_avg
      if (ios /= 0) then
         coszen_avg(:) = 0.0d0
@@ -343,8 +343,8 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
                     clm(t)%t_veg = t_veg(n)
                     clm(t)%h2osno = h2osno(n)
                     clm(t)%snowage = snowage(n)
-                    clm(t)%snowage_vis = snowage_vis(n)  ! @AXRY after @RMM 2025
-                    clm(t)%snowage_nir = snowage_nir(n)  ! @AXRY after @RMM 2025
+                    clm(t)%snowage_vis = snowage_vis(n)  ! @RMM 2025
+                    clm(t)%snowage_nir = snowage_nir(n)  ! @RMM 2025
                     clm(t)%snowdp = snowdp(n)
                     clm(t)%h2ocan = h2ocan(n)
                     clm(t)%frac_sno = frac_sno(n)
@@ -381,8 +381,8 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
                  clm(t)%t_veg = g_t_veg(tile(t)%col,tile(t)%row)
                  clm(t)%h2osno = g_h2osno(tile(t)%col,tile(t)%row)
                  clm(t)%snowage = g_snowage(tile(t)%col,tile(t)%row)
-                 clm(t)%snowage_vis = g_snowage_vis(tile(t)%col,tile(t)%row)  ! @AXRY after @RMM 2025
-                 clm(t)%snowage_nir = g_snowage_nir(tile(t)%col,tile(t)%row)  ! @AXRY after @RMM 2025
+                 clm(t)%snowage_vis = g_snowage_vis(tile(t)%col,tile(t)%row)  ! @RMM 2025
+                 clm(t)%snowage_nir = g_snowage_nir(tile(t)%col,tile(t)%row)  ! @RMM 2025
                  clm(t)%snowdp = g_snowdp(tile(t)%col,tile(t)%row)
                  clm(t)%h2ocan = g_h2ocan(tile(t)%col,tile(t)%row)
                  clm(t)%frac_sno = g_frac_sno(tile(t)%col,tile(t)%row)
@@ -571,7 +571,7 @@ subroutine drv_restart (rw, drv, tile, clm, rank, istep_pf)
         ! (read back with iostat; old restarts lacking them fall back to legacy).
         ! snowage_vis/nir MUST live here, NOT mid-record -- putting them after
         ! snowage desynced the read by 2 records ("I/O past end of record"),
-        ! since the read re-derives them from legacy snowage (fixed 2026-07-14). @AXRY after @RMM
+        ! since the read re-derives them from legacy snowage (fixed 2026-07-14).
         write(40) clm%coszen_avg            !CLM Smoothed cos(SZA) for SZA frac_sno [-]
         write(40) clm%snowage_vis           !CLM VIS band snow age [-] @RMM 2025
         write(40) clm%snowage_nir           !CLM NIR band snow age [-] @RMM 2025

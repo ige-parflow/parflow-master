@@ -29,7 +29,6 @@ subroutine clm_snowage (clm)
 !  15 December 1999:  Paul Houser and Jon Radakovich; F90 Revision
 !  February 2025: Reed Maxwell; VIS/NIR separation with configurable parameters
 !  February 2025: Reed Maxwell; Scheme-dependent aging (day counter for VIC/Tarboton)
-!  @AXRY imported RMM 2025 modifications
 !=========================================================================
 ! $Id: clm_snowage.F90,v 1.1.1.1 2006/02/14 23:05:52 kollet Exp $
 !=========================================================================

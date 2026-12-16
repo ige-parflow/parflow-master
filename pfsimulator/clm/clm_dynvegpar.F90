@@ -1,6 +1,6 @@
 !#include <misc.h>
 
-subroutine clm_dynvegpar (clm)
+subroutine clm_dynvegpar (clm,clm_forc_veg)
 
 !=========================================================================
 !
@@ -42,6 +42,7 @@ subroutine clm_dynvegpar (clm)
   real(r8) coszen_pos   !non-negative coszen
   real(r8) z0_eff       !effective roughness length for SZA frac_sno
   real(r8) w_sza        !SZA interpolation weight
+  integer,intent(in)  :: clm_forc_veg
 
 !=== End Variable List ===================================================
 
@@ -67,12 +68,10 @@ subroutine clm_dynvegpar (clm)
   fb=min(dble(1.) ,fb) 
   !fb = fb/(1.+fb) !- never covers grass
 
-! 
-!  clm%elai = clm%tlai*(1.-fb) 
-!  clm%esai = clm%tsai*(1.-fb)
-
-!  if (clm%elai < 0.1) clm%elai = 0._r8 !BH
-!  if (clm%esai < 0.1) clm%esai = 0._r8 !BH
+  if  (clm_forc_veg == 0) then
+      clm%elai = clm%tlai*(1.-fb)
+      clm%esai = clm%tsai*(1.-fb)
+  endif
 
   if (clm%elai < 0.05) clm%elai = 0._r8
   if (clm%esai < 0.05) clm%esai = 0._r8
@@ -86,7 +85,7 @@ subroutine clm_dynvegpar (clm)
   endif
   
 ! Fraction of soil covered by snow
-! @AXRY/@RMM 2025: Added configurable frac_sno schemes and adjustable roughness parameter
+! @RMM 2025: Added configurable frac_sno schemes and adjustable roughness parameter
 
 ! Update exponentially smoothed coszen for SZA-modulated frac_sno
   if (clm%frac_sno_type == 1) then
@@ -117,12 +116,5 @@ subroutine clm_dynvegpar (clm)
      clm%frac_sno = clm%snowdp / (10.0d0 * clm%frac_sno_roughness + clm%snowdp)
 
   end select
-
- ! @AXRY set no fractionnal snow cover due to resolution
-  if (clm%snowdp > 0) then
-     clm%frac_sno = 1
-  else
-     clm%frac_sno = 0
-  endif
 
 end subroutine clm_dynvegpar
